@@ -1,0 +1,42 @@
+# Builds the Steam Deck zip after every change to the game and puts it on the Releases page.
+# Fixed link: /releases/download/steam-deck/Neon-Requiem-Steam-Deck.zip
+name: Steam Deck version
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['game/**', 'steam/**', 'build.js', 'tools/steam-deck.sh', '.github/workflows/steam-deck.yml']
+permissions:
+  contents: write
+concurrency:
+  group: steam-deck
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ELECTRON: electron-v45.8.2-linux-x64.zip
+      ELECTRON_SHA256: fac4e412c83c71d4fe78c098aba46486db84e76e7511bce28dfe914ee2c737a3
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the runtime and check it
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$ELECTRON" "https://github.com/electron/electron/releases/download/v45.8.2/$ELECTRON"
+          echo "$ELECTRON_SHA256  $RUNNER_TEMP/$ELECTRON" | sha256sum -c
+      - name: Build the zip
+        run: |
+          bash tools/steam-deck.sh "$RUNNER_TEMP/$ELECTRON" release
+          unzip -tq release/Neon-Requiem-Steam-Deck.zip
+      - name: Start the game once on Linux
+        run: |
+          unzip -q release/Neon-Requiem-Steam-Deck.zip -d "$RUNNER_TEMP/deck"; export XDG_RUNTIME_DIR="$RUNNER_TEMP"
+          timeout 40 xvfb-run -a "$RUNNER_TEMP/deck/Neon Requiem/NeonRequiem" --windowed --enable-unsafe-swiftshader || true
+          tail -20 "$RUNNER_TEMP/neon-requiem.log"; grep -q "game running" "$RUNNER_TEMP/neon-requiem.log"
+      - name: Put it on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view steam-deck >/dev/null 2>&1 || gh release create steam-deck --title "Neon Requiem for Steam Deck" --notes "Download Neon-Requiem-Steam-Deck.zip below, unzip it, then add NeonRequiem to Steam. Full steps are in README.txt inside the zip."
+          gh release upload steam-deck release/Neon-Requiem-Steam-Deck.zip release/game.tar.gz --clobber
+          gh release upload steam-deck release/game.json --clobber

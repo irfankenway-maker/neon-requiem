@@ -19,9 +19,12 @@ const Input = (() => {
 })();
 
 /* ---------- quality ---------- */
-let fT = 0, fN = 0, autoQ = 2, slowN = 0;
-function applyQuality() { const q = Save.d.set.q; GFX.setQuality(q === 'auto' ? autoQ : +q); }
-function measure(ms) { if (Save.d.set.q !== 'auto' || G.state !== 'play' || ms > 120) return; fT += ms; if (++fN < 80) return; const a = fT / fN; fT = fN = 0; if (a > 22) { if (++slowN > 1 && autoQ > 0) { autoQ--; slowN = 0; applyQuality(); } } else slowN = 0; }
+let fT = 0, fN = 0, autoQ = 2, slowN = 0, before = 0, capped = false;
+function applyQuality() { const q = Save.d.set.q; GFX.keepCity = q === 'auto'; GFX.setQuality(q === 'auto' ? autoQ : +q); }
+function measure(ms) { if (Save.d.set.q !== 'auto' || G.state !== 'play' || ms > 120 || capped) return; fT += ms; if (++fN < 80) return; const a = fT / fN; fT = fN = 0;
+  /* If even the lowest setting did not speed things up, the device limits the frame rate (battery saver does), so go back up. */
+  if (before && autoQ === 0) { if (a > 22 && a > before * .9) { capped = true; autoQ = 2; applyQuality(); return; } before = 0; }
+  if (a > 22) { if (++slowN > 1 && autoQ > 0) { before = before || a; autoQ--; slowN = 0; applyQuality(); } } else slowN = 0; }
 
 /* ---------- title scene ---------- */
 const deco = Array.from({ length: 16 }, (_, i) => ({ k: ['mote', 'weaver', 'brute', 'splitter', 'spinner', 'phantom', 'dasher', 'shielder'][i % 8], x: rnd(-260, 260), y: rnd(-480, 480), a: rnd(TAU), r: rnd(9, 20), s: rnd(8, 22), w: rnd(-.6, .6) })); let mT = 0, mR = 2;

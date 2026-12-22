@@ -303,7 +303,7 @@ c+=(fract(sin(dot(gl_FragCoord.xy+T,vec2(12.9898,78.233)))*43758.5)-.5)*.018;o=v
   const tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3), rp = new Float32Array(16);
   function begin() { n = 0; lit.length = 0; City.begin(); }
   /* dynamic lights: strongest first, as many as the quality level allows */
-  const lit = [], NLQ = [0, 5, 8, 12]; function light(x, y, r, c, a = 1) { if (lit.length < 90 && a > .02 && Math.abs(x - cam.x) < cam.w * .6 + r && Math.abs(y - cam.y) < cam.h * .6 + r) lit.push({ x, y, r, c, a }); }
+  const lit = [], NLQ = [3, 5, 8, 12]; function light(x, y, r, c, a = 1) { if (lit.length < 90 && a > .02 && Math.abs(x - cam.x) < cam.w * .6 + r && Math.abs(y - cam.y) < cam.h * .6 + r) lit.push({ x, y, r, c, a }); }
   /* one tile of a sprite's body, for enemies that break apart */
   function piece(s, i, j, m, x, y, h, rot, c, a, white) { if (!seen(x, y, h * 2)) return; const u = s.s * .62 / m; raw(x, y, h, h, s.u + s.s * .19 + i * u, s.v + s.s * .19 + j * u, u, u, c, a, rot, 0, white, .8); }
   /* long shadow cast away from a light */
@@ -311,7 +311,7 @@ c+=(fract(sin(dot(gl_FragCoord.xy+T,vec2(12.9898,78.233)))*43758.5)-.5)*.018;o=v
   function end(dt, S) {
     if (!ok || gl.isContextLost()) return; T += dt; if (T > 3600) T = 0;
     const cx = cam.x + cam.sx, cy = cam.y + cam.sy, zx = 2 / cam.w * cam.zoom, zy = 2 / cam.h * cam.zoom;
-    gridStep(Math.min(dt, .033)); const city = quality > 0; City.on = city; City.step(dt); lit.sort((a, b) => b.a * b.r - a.a * a.r); const nl = City.lights(lit, NLQ[quality]), env = { cx, cy, zx, zy, roll: cam.roll, nl };
+    gridStep(Math.min(dt, .033)); const city = quality > 0 || api.keepCity; City.on = city; City.step(dt); lit.sort((a, b) => b.a * b.r - a.a * a.r); const nl = City.lights(lit, NLQ[quality]), env = { cx, cy, zx, zy, roll: cam.roll, nl };
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.s.f); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND);
     gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); City.back(env); if (city) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); }
     let u = use(prog.g); gl.uniform4f(u.uC, cx, cy, zx, zy); gl.uniform1f(u.uR, cam.roll); gl.uniform3fv(u.A, pal.a); gl.uniform3fv(u.B, pal.b); gl.uniform3fv(u.Bg, pal.bg); gl.uniform1f(u.T, T); gl.uniform1f(u.beat, fx.beat); gl.uniform1f(u.Ov, city ? 1 : 0);
@@ -333,5 +333,6 @@ c+=(fract(sin(dot(gl_FragCoord.xy+T,vec2(12.9898,78.233)))*43758.5)-.5)*.018;o=v
     gl.uniform1f(u.bl, fx.bloom * (.26 + .36 * S.fx)); gl.uniform1f(u.T, T); gl.uniform1f(u.sl, quality > 0 ? 1 : 0); gl.uniform3fv(u.fc, fx.fc); tri(); gl.bindVertexArray(null);
     fx.ab *= Math.exp(-5 * dt); fx.dmg *= Math.exp(-4 * dt); fx.flash *= Math.exp(-7 * dt); fx.beat *= Math.exp(-6 * dt);
   }
-  return { shade, light, piece, cast, init, resize, begin, end, spr, ring, dash, beam, slash, hole, bubble, glow, dot, text, ripple, force, seen, setQuality, pal, fx, get quality() { return quality; }, get pk() { return maxP; }, get count() { return n; }, get time() { return T; } };
+  const api = { keepCity: false, shade, light, piece, cast, init, resize, begin, end, spr, ring, dash, beam, slash, hole, bubble, glow, dot, text, ripple, force, seen, setQuality, pal, fx, get quality() { return quality; }, get pk() { return maxP; }, get count() { return n; }, get time() { return T; } };
+  return api;
 })();

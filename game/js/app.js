@@ -12,6 +12,10 @@ const App = (() => {
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && swap) { swap = false; location.reload(); } });
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(r => {
       if (r.waiting && had && G.state !== 'play') { swap = true; r.waiting.postMessage('update'); }
+      // Already open when a new version arrives: switch over while the main menu is showing, never mid-run.
+      const ready = () => { if (!r.waiting || !had || swap) return; if (document.querySelector('.home') && G.state !== 'play') { swap = true; r.waiting.postMessage('update'); } };
+      setInterval(ready, 1500);
+      let last = Date.now(); addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 6e5) { last = Date.now(); r.update().catch(() => { }); } });
     }).catch(e => console.warn('Offline mode is unavailable:', e));
   }
 

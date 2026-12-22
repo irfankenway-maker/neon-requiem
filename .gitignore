@@ -7,3 +7,5 @@ node_modules/
 # Local balance-testing tools
 test/
 game/dev-*.js
+# Built zips
+release/

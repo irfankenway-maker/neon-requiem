@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath><g clip-path="url(#r)">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0624"/><stop offset=".72" stop-color="#2a0b4e"/><stop offset=".73" stop-color="#0b0420"/><stop offset="1" stop-color="#12052c"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc84d"/><stop offset=".45" stop-color="#ff5a6e"/><stop offset="1" stop-color="#ff2e88"/></linearGradient>
+<linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d5f7d"/><stop offset="1" stop-color="#07122f"/></linearGradient>
+<filter id="b1" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+<filter id="b2" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+<clipPath id="sky"><path d="M0 0H512V372H0Z"/></clipPath>
+</defs>
+<path d="M0 0H512V512H0Z" fill="url(#bg)"/>
+<g clip-path="url(#sky)"><circle cx="256" cy="262" r="176" fill="#ff2e88" opacity=".55" filter="url(#b1)"/><circle cx="256" cy="262" r="160" fill="url(#sun)"/></g>
+<path d="M22 372L-1094 512M48 372L-944 512M74 372L-794 512M100 372L-644 512M126 372L-494 512M152 372L-344 512M178 372L-194 512M204 372L-44 512M230 372L106 512M256 372L256 512M282 372L406 512M308 372L556 512M334 372L706 512M360 372L856 512M386 372L1006 512M412 372L1156 512M438 372L1306 512M464 372L1456 512M490 372L1606 512M0 386H512M0 408H512M0 442H512M0 490H512" stroke="#ff2e88" stroke-width="2.5" fill="none" opacity=".6"/>
+<path d="M0 372H512" stroke="#ff2e88" stroke-width="16" opacity=".8" filter="url(#b2)"/><path d="M0 372H512" stroke="#ffd3e6" stroke-width="4"/>
+<path d="M256.0 94.0L350.8 299.4L401.4 386.3L256.0 331.0L110.6 386.3L161.2 299.4Z" fill="#05040c" stroke="#05040c" stroke-width="44" stroke-linejoin="round" opacity=".62" filter="url(#b2)"/>
+<path d="M256.0 94.0L350.8 299.4L401.4 386.3L256.0 331.0L110.6 386.3L161.2 299.4Z" fill="none" stroke="#3df5ff" stroke-width="30" stroke-linejoin="round" filter="url(#b2)"/>
+<path d="M256.0 94.0L350.8 299.4L401.4 386.3L256.0 331.0L110.6 386.3L161.2 299.4Z" fill="url(#hull)" stroke="#3df5ff" stroke-width="17" stroke-linejoin="round"/>
+<path d="M256.0 94.0L350.8 299.4L401.4 386.3L256.0 331.0L110.6 386.3L161.2 299.4Z" fill="none" stroke="#e9feff" stroke-width="6" stroke-linejoin="round"/>
+<path d="M256.0 173.0L298.7 278.9L256.0 289.9L213.3 278.9Z" fill="#3df5ff" filter="url(#b2)"/><path d="M256.0 173.0L298.7 278.9L256.0 289.9L213.3 278.9Z" fill="#f2ffff" stroke="#f2ffff" stroke-width="5" stroke-linejoin="round"/></g></svg>

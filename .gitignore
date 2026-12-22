@@ -1,0 +1,9 @@
+dist/
+node_modules/
+.vercel/
+.claude/
+.DS_Store
+.env*
+# Local balance-testing tools
+test/
+game/dev-*.js

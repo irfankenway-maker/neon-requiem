@@ -1,0 +1,9 @@
+#!/bin/bash
+# Starts Neon Requiem. This is the file to add to Steam.
+DIR="$(dirname "$(readlink -f "$0")")"
+unset LD_PRELOAD   # Steam's desktop overlay can make Chromium-based games stutter
+ARGS=(--ozone-platform=x11)
+# Keep the browser sandbox where the system allows it.
+unshare -U true 2>/dev/null || ARGS+=(--no-sandbox)
+chmod +x "$DIR/runtime/neon-requiem" "$DIR/runtime/chrome_crashpad_handler" 2>/dev/null
+exec "$DIR/runtime/neon-requiem" "${ARGS[@]}" "$@" >"${XDG_RUNTIME_DIR:-/tmp}/neon-requiem.log" 2>&1

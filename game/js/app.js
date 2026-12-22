@@ -30,7 +30,7 @@ const App = (() => {
   return {
     /* Settings row. Empty once the game is installed. */
     row() {
-      if (DESK) return '<div class="opt"><span>Neon Requiem for desktop</span><button class="btn cut" data-a="exit">Quit game</button></div>'; if (alone()) return '';
+      if (DESK) return `<div class="opt"><span>${window.UPDATE_READY ? 'Update ready. It starts next time you open the game' : 'Neon Requiem for desktop'}</span><button class="btn cut" data-a="exit">Quit game</button></div>`; if (alone()) return '';
       const how = ios ? 'In Safari, tap Share, then Add to Home Screen' : 'Full screen, with its own icon. Works offline';
       return `<div class="opt"><span>Install the game<small id="how">${how}</small></span>${ios ? '' : '<button class="btn cut" data-a="inst">Install</button>'}</div>`;
     },

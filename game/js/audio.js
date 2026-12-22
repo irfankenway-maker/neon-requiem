@@ -69,31 +69,39 @@ const AU = (() => {
   const zap = () => [.24, (o, d) => { let t = 0; const s = drive(o, d, 2); while (t < .15) { const L = rnd(.006, .02); tone(o, s, { t, ty: 'square', f: rnd(300, 3400), f1: rnd(200, 2000), d: L, g: .2 * (1 - t / .2) }); hiss(o, s, { t, f: rnd(2000, 7000), d: L * 1.5, g: .35 * (1 - t / .2), q: 2 }); t += L; } }];
 
   /* ---------- score ---------- */
-  /* Three finished tracks. a..b is the loop in seconds, from is where a first play starts, v the level,
-     bpm and ph place the beat for the visual pulse. Audio just after b repeats what follows a, so the seam is exact. */
+  /* Finished tracks. a..b is the loop in seconds, from is where a first play starts, v the level,
+     bpm and ph place the beat for the visual pulse; a track whose tempo drifts has bt instead, the time of every 16th beat. Audio just after b repeats what follows a, so the seam is exact. */
   const TRK = {
     menu: { a: 26.425, b: 79.758345, from: 0, v: .9, bpm: 90, ph: .268 },
-    run: { a: 8.695, b: 90.109116, from: 0, v: 1.3, bpm: 112.02, ph: .242 },
+    /* the two gameplay tracks each play once to the end, then hand over: run2 is Neon Protocol, run is Neon Noir */
+    run: { a: 0, b: 261.9, from: 0, v: 1.22, play: 259.6, bt: [.128,8.191,16.068,23.98,32.061,40.112,48.164,56.21,63.977,72.005,80.016,87.951,95.788,103.753,111.711,119.652,127.588,135.517,143.499,151.417,159.324,167.178,175.067,182.915,190.7,198.583,206.425,214.251,222.07,230.121,237.935,245.905,253.846,261.683] },
+    run2: { a: 0, b: 287.4, from: 0, v: 1.13, play: 284.6, bt: [.023,8.098,16.237,24.462,32.839,41.268,49.673,58.067,66.426,74.78,83.127,91.475,99.799,108.089,116.378,124.674,132.917,141.189,149.374,157.559,165.756,173.952,182.143,190.328,198.49,206.692,214.912,223.068,231.248,239.421,247.583,255.756,263.935,272.155,280.259,288.4] },
     boss: { a: 3.626, b: 187.02102, from: 21.523, v: 1.4, bpm: 136.1, ph: .373 }
   };
-  const TRACK = { menu: 'menu', end: 'menu', run: 'run', boss: 'boss', final: 'boss' }, NEXT = { menu: ['menu', 'run'], run: ['run', 'boss'], boss: ['boss', 'run'] };
+  /* gameplay rotates through LIST; add a finished track to TRK and LIST to extend the rotation */
+  const LIST = ['run2', 'run'], isRun = k => LIST.includes(k); let li = 0;
+  const want = () => mode === 'run' ? LIST[li] : mode === 'boss' || mode === 'final' ? 'boss' : 'menu';
+  const nextUp = k => k === 'menu' ? ['menu', LIST[li]] : k === 'boss' ? ['boss', LIST[li]] : cur && isRun(cur.k) && played() > TRK[cur.k].play - 25 ? [k, LIST[(li + 1) % LIST.length], 'boss'] : [k, 'boss'];
   const T = {}; let mode = 'menu', cur = null, runPos = 0, lastBeat = -1;
+  const played = () => cur.off + ctx.currentTime - cur.t0;
   function fetchTrack(k) {
     if (T[k]) return; const t = T[k] = { buf: null };
-    fetch('music/' + k + '.mp3').then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(d => new OfflineAudioContext(2, 1, SR).decodeAudioData(d)).then(b => { t.buf = b; }).catch(() => setTimeout(() => { if (T[k] === t) delete T[k]; }, 3000));
+    fetch('music/' + k + '.mp3').then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(d => new OfflineAudioContext(2, 1, k !== 'menu' ? 32000 : SR).decodeAudioData(d)).then(b => { t.buf = b; }).catch(() => setTimeout(() => { if (T[k] === t) delete T[k]; }, 3000));
   }
   function pos() { const t = TRK[cur.k]; let p = cur.off + ctx.currentTime - cur.t0; if (p > t.b) p = t.a + (p - t.a) % (t.b - t.a); return Math.max(0, p); }
   function startTrack(k) {
     const t = TRK[k], now = ctx.currentTime, had = !!cur, fade = k === 'boss' ? .25 : had ? .9 : .05;
-    if (cur) { if (cur.k === 'run' && mode !== 'menu' && mode !== 'end') runPos = pos(); const c = cur; c.g.gain.cancelScheduledValues(now); c.g.gain.setTargetAtTime(0, now, k === 'boss' ? .12 : .35); c.s.stop(now + 2.5); }
-    const s = ctx.createBufferSource(), g = ctx.createGain(), off = k === 'run' && runPos ? runPos : t.from; s.buffer = T[k].buf; s.loop = true; s.loopStart = t.a; s.loopEnd = t.b;
-    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(t.v, now + fade); s.connect(g).connect(G.filt); s.start(now, off); cur = { k, s, g, off, t0: now }; lastBeat = -1;
+    if (cur) { if (isRun(cur.k) && cur.k === LIST[li] && mode !== 'menu' && mode !== 'end') runPos = played(); const c = cur; c.g.gain.cancelScheduledValues(now); c.g.gain.setTargetAtTime(0, now, k === 'boss' ? .12 : .35); c.s.stop(now + 2.5); }
+    const s = ctx.createBufferSource(), g = ctx.createGain(), off = isRun(k) && runPos ? runPos : t.from; s.buffer = T[k].buf; s.loop = true; s.loopStart = t.a; s.loopEnd = t.b;
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(t.v, now + fade); s.connect(g).connect(G.filt); s.start(now, off > t.b ? t.a + (off - t.a) % (t.b - t.a) : off); cur = { k, s, g, off, t0: now }; lastBeat = -1;
   }
+  function beatAt(t, p) { if (!t.bt) return Math.floor((p - t.ph) * t.bpm / 60); const b = t.bt; let i = 0; while (i < b.length - 2 && b[i + 1] <= p) i++; return Math.floor(16 * (i + (p - b[i]) / (b[i + 1] - b[i]))); }
   function pump() {
-    if (!ctx || ctx.state !== 'running') return; const k = TRACK[mode]; NEXT[k].forEach(fetchTrack);
+    if (!ctx || ctx.state !== 'running') return; if (cur && mode === 'run' && cur.k === LIST[li] && played() > TRK[cur.k].play) { const n = (li + 1) % LIST.length; if (T[LIST[n]] && T[LIST[n]].buf) { li = n; runPos = 0; } }
+    const k = want(), nx = nextUp(k); nx.forEach(fetchTrack);
     if (T[k] && T[k].buf && (!cur || cur.k !== k)) startTrack(k);
     /* a decoded track is large, so only the current one and the likely next one stay in memory */
-    if (cur && cur.k === k) for (const x in T) if (!NEXT[k].includes(x)) delete T[x];
+    if (cur && cur.k === k) for (const x in T) if (!nx.includes(x)) delete T[x];
   }
   function graph(c) {
     const g = { c }, N = (v, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
@@ -128,10 +136,10 @@ const AU = (() => {
   }
   function tuned(name, v, rate) { const r = Math.random; if (!ctx) return; const b = B[name]; if (!b || ctx.state !== 'running' || live > 30) return; const now = ctx.currentTime; if (now - (LAST[name] || 0) < (GAP[name] || .02)) return; LAST[name] = now; const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; const g = ctx.createGain(); g.gain.value = v; s.connect(g).connect(G.sfx); live++; s.onended = () => live--; s.start(); }
   return {
-    load, unlock, vol, play, tuned, music(m) { if (m === 'menu' || m === 'end') runPos = 0; mode = m; pump(); }, get mode() { return mode; }, get track() { return cur && { k: cur.k, pos: pos(), kept: Object.keys(T) }; }, get ready() { return ready; }, get ctx() { return ctx; }, B,
+    load, unlock, vol, play, tuned, music(m) { if (m === 'menu' || m === 'end') { if (isRun(mode) || mode === 'boss' || mode === 'final') li = 0; runPos = 0; } mode = m; pump(); }, get mode() { return mode; }, get track() { return cur && { k: cur.k, pos: pos(), kept: Object.keys(T) }; }, get ready() { return ready; }, get ctx() { return ctx; }, B,
     muffle(on) { if (!G || muff === on) return; muff = on; G.filt.frequency.cancelScheduledValues(ctx.currentTime); G.filt.frequency.setTargetAtTime(on ? 1150 : 20000, ctx.currentTime, on ? .08 : .2); },
     duck(d = .5) { if (!G) return; const p = G.music.gain, t = ctx.currentTime, s = Save.d.set.music, v = s * s * .95; p.cancelScheduledValues(t); p.setTargetAtTime(v * .25, t, .02); p.setTargetAtTime(v, t + d, .25); },
-    beat() { if (!ctx || !cur || ctx.state !== 'running') return false; const t = TRK[cur.k], n = Math.floor((pos() - t.ph) * t.bpm / 60); if (n === lastBeat) return false; const first = lastBeat < 0; lastBeat = n; return !first; },
+    beat() { if (!ctx || !cur || ctx.state !== 'running') return false; const t = TRK[cur.k], n = beatAt(t, pos()); if (n === lastBeat) return false; const first = lastBeat < 0; lastBeat = n; return !first; },
     sleep() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => { }); }, wake() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => { }); }
   };
 })();

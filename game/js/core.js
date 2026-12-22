@@ -23,7 +23,7 @@ const Save = {
   fresh() {
     return {
       v: 1, at: 0, lumen: 0, tree: {}, heroes: { vesper: 1 }, hero: 'vesper', threat: 0, threatMax: 0,
-      missions: {}, seenW: {}, evos: {}, seenE: {}, relics: {}, run: null, tut: 0,
+      missions: {}, seenW: {}, evos: {}, seenE: {}, relics: {}, run: null, tut: 0, fus: {}, bond: {}, sig: 0, tok: 2, drink: null, ending: 0,
       st: { runs: 0, wins: 0, kills: 0, time: 0, best: 0, bestKills: 0, bestCombo: 0, bosses: 0, elites: 0, evos: 0, dashes: 0, grazes: 0, caches: 0, beacons: 0, lumen: 0, ults: 0, maxLevel: 0 },
       set: { music: .7, sfx: .8, fx: 1, shake: .8, nums: 1, vib: 1, flash: 1, q: 'auto', side: 'right' }
     };
@@ -78,4 +78,4 @@ const Save = {
   }
 };
 Save.load();
-const buzz = p => { if (Save.d.set.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { } };
+const buzz = p => { if (Save.d.set.vib && typeof Pad !== 'undefined') Pad.rumble(p); if (Save.d.set.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { } };

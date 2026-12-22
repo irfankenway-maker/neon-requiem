@@ -97,8 +97,14 @@ const ENEMIES = {
   node: { name: 'Hive Node', col: '#d63dff', hp: 210, sp: 0, d: 13, r: 20, xp: 12, desc: 'Births mites until destroyed.' },
   mender: { name: 'Mender', col: '#ff9ecf', hp: 60, sp: 56, d: 6, r: 12, xp: 6, desc: 'Repairs others and runs from you.' },
   tether: { name: 'Tether', col: '#ff6fa8', hp: 70, sp: 50, d: 9, r: 13, xp: 6, desc: 'Hooks you with a beam and slows you down.' },
+  skiff: { name: 'Dredger Skiff', col: '#4fd8ff', hp: 34, sp: 128, d: 11, r: 12, xp: 3, desc: 'Drowned Harbor. Never brakes, only turns.' },
+  courier: { name: 'Courier', col: '#a77bff', hp: 46, sp: 108, d: 10, r: 12, xp: 4, desc: 'Skyline Express. Circles you and drops live charges.' },
+  slag: { name: 'Slagwalker', col: '#ff7a2a', hp: 150, sp: 35, d: 15, r: 18, xp: 7, desc: 'Ember Foundry. The ground erupts where it falls.' },
+  acolyte: { name: 'Acolyte', col: '#ffd27a', hp: 58, sp: 44, d: 11, r: 13, xp: 5, desc: 'Data Cathedral. Calls light down on your position.' },
+  echo: { name: 'Echo', col: '#ff4a6a', hp: 80, sp: 58, d: 14, r: 12, xp: 6, desc: 'The Requiem. Your own ship. It dashes when you dash.' },
   warden: { name: 'The Warden', col: '#ff2e88', hp: 1900, sp: 34, d: 20, r: 44, xp: 0, boss: 1, desc: 'First gate. Watch the rotating beams.' },
   ouro: { name: 'Ouroboros', col: '#ff8a3d', hp: 26000, sp: 124, d: 20, r: 25, xp: 0, boss: 1, desc: 'Second gate. It wants to surround you.' },
+  crucible: { name: 'The Crucible', col: '#ff6a1f', hp: 36000, sp: 44, d: 22, r: 44, xp: 0, boss: 1, desc: 'Foundry gate. It jumps, and the floor burns in slices.' },
   seraph: { name: 'Twin Seraphs', col: '#c77bff', hp: 62000, sp: 100, d: 22, r: 30, xp: 0, boss: 1, desc: 'Third gate. Never stand between them.' },
   requiem: { name: 'The Requiem', col: '#ff2e5e', hp: 170000, sp: 30, d: 26, r: 56, xp: 0, boss: 1, desc: 'The end of the signal.' }
 };
@@ -108,15 +114,17 @@ const WAVES = {
   worm: [4.1, 99, .55], shielder: [4.6, 99, .8], phantom: [5.2, 99, 2.2], spinner: [5.8, 99, 1], node: [6.3, 99, .35], mender: [6.8, 99, .7], tether: [7.6, 99, .8]
 };
 const ACTS = [
-  { name: 'Harbor of Light', a: [.08, .5, .72], b: [.75, .08, .5], bg: [.010, .010, .034] },
-  { name: 'Violet Grid', a: [.42, .2, .95], b: [.05, .75, .85], bg: [.020, .008, .042] },
-  { name: 'Ember Core', a: [.85, .3, .08], b: [.95, .08, .38], bg: [.034, .009, .016] },
-  { name: 'Drowned Signal', a: [.05, .72, .5], b: [.55, .2, .95], bg: [.005, .020, .030] },
-  { name: 'The Requiem', a: [.8, .06, .2], b: [.9, .75, .5], bg: [.030, .004, .012] }
+  /* st: city style, en: signature enemy, hz: moving hazard. A run always starts in the first and ends in the last. */
+  { name: 'Drowned Harbor', st: 0, en: 'skiff', hz: 'tide', boss: 'warden', ic: 'drop', col: '#3df5ff', desc: 'Tides sweep the docks and carry everything with them.', a: [.08, .5, .72], b: [.75, .08, .5], bg: [.010, .010, .034] },
+  { name: 'Skyline Express', st: 1, en: 'courier', hz: 'train', boss: 'ouro', ic: 'dash', col: '#a06bff', desc: 'Trains cut across the rooftops. Lead the swarm onto the tracks.', a: [.42, .2, .95], b: [.05, .75, .85], bg: [.020, .008, .042] },
+  { name: 'Ember Foundry', st: 2, en: 'slag', hz: 'vents', boss: 'crucible', ic: 'fire', col: '#ff8a3d', desc: 'The floor vents fire. Fuel tanks burst in chains.', a: [.85, .3, .08], b: [.95, .08, .38], bg: [.034, .009, .016] },
+  { name: 'Data Cathedral', st: 3, en: 'acolyte', hz: 'choir', boss: 'seraph', ic: 'book', col: '#ffd27a', desc: 'Pillars of light fall in rows. Break the altars to freeze the choir.', a: [.88, .64, .26], b: [.25, .45, 1], bg: [.012, .013, .034] },
+  { name: 'The Requiem', st: 4, en: 'echo', hz: 'mix', boss: 'requiem', ic: 'skull', col: '#ff2e5e', desc: 'Every district at once, falling into the signal.', a: [.8, .06, .2], b: [.9, .75, .5], bg: [.030, .004, .012] }
 ];
 /* Balance dials, all in one place: enemy health and damage per minute, crowd size, spawn pace, experience curve. */
 const BAL = { hp: [.32, .36, .27], sp: [1.02, .075], dmg: [.55, .24], cap: [13, 13, 1.3], rate: [.62, .8, .5, .05], xp: [5, 4, 1.8, .85], part: .2, ult: .9, elite: 7.5 };
-const BOSS_AT = [140, 280, 420, 560], BOSS_ID = ['warden', 'ouro', 'seraph', 'requiem'];
+/* Bosses arrive at these times; health depends on when a boss is met, because the middle districts come in any order. */
+const BOSS_AT = [105, 215, 325, 435, 545], BOSS_HP = [2600, 38000, 95000, 180000, 380000];
 
 /* Permanent tree: four branches, bottom to top. */
 const TREE = {

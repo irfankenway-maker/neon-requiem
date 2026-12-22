@@ -3,9 +3,10 @@
 const App = (() => {
   const alone = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const DESK = /Electron/.test(navigator.userAgent);
   let ask = null, armed = false;
 
-  if ('serviceWorker' in navigator && isSecureContext) {
+  if (!DESK && 'serviceWorker' in navigator && isSecureContext) {
     // A new version downloads in the background and is switched on at the next launch, never mid-run.
     const had = !!navigator.serviceWorker.controller; let swap = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && swap) { swap = false; location.reload(); } });
@@ -20,7 +21,7 @@ const App = (() => {
   function keep() { try { navigator.storage.persist().catch(() => { }); } catch (e) { } }
 
   // Installed on Android, the back button pauses or goes back a screen instead of closing the game.
-  if (alone()) {
+  if (!DESK && alone()) {
     keep();
     addEventListener('pointerup', () => { if (!armed) { armed = true; history.pushState({ game: 1 }, ''); } });
     addEventListener('popstate', () => { armed = false; if (window.onAppBack()) { armed = true; history.pushState({ game: 1 }, ''); } });
@@ -29,7 +30,7 @@ const App = (() => {
   return {
     /* Settings row. Empty once the game is installed. */
     row() {
-      if (alone()) return '';
+      if (DESK) return '<div class="opt"><span>Neon Requiem for desktop</span><button class="btn cut" data-a="exit">Quit game</button></div>'; if (alone()) return '';
       const how = ios ? 'In Safari, tap Share, then Add to Home Screen' : 'Full screen, with its own icon. Works offline';
       return `<div class="opt"><span>Install the game<small id="how">${how}</small></span>${ios ? '' : '<button class="btn cut" data-a="inst">Install</button>'}</div>`;
     },

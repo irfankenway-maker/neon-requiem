@@ -150,14 +150,14 @@ const Weapons = (() => {
     for (const b of PB.a) { const k = Math.min(1, b.t * 8), a = Math.atan2(b.vy, b.vx); switch (b.k) { case 'bolt': GFX.spr(SP.bolt, b.x, b.y, 12, a, b.c, k, 0, 0, .9); break; case 'dart': GFX.spr(SP.bolt, b.x, b.y, 7.5, a, b.c, k); break; case 'missile': GFX.spr(SP.missile, b.x, b.y, 7, b.a, b.c, 1, .5); break; case 'hunter': GFX.glow(b.x, b.y, 18, b.c, .4); GFX.spr(SP.drone, b.x, b.y, 8, b.a, b.c, 1, .6); break; case 'disc': GFX.glow(b.x, b.y, b.r * 2.4, b.c, .4 * br); GFX.spr(SP.disc, b.x, b.y, b.r * 1.15, T * 16, b.c, 1, .7); break; case 'moon': GFX.spr(SP.crescent, b.x, b.y, b.r * 1.3, a, b.c, Math.min(1, b.t * 3) * br); break; } }
     for (const u of UB.a) { const k = Math.min(1, u.t * 3, (4.2 - u.t) * 6); for (let j = 0; j < 6; j++) { const a = u.a + j / 6 * TAU; GFX.beam(P.x + Math.cos(a) * 16, P.y + Math.sin(a) * 16, P.x + Math.cos(a) * 620, P.y + Math.sin(a) * 620, 17 * k, RB[j], .9 * br, 1); } GFX.dot(P.x, P.y, 60 * k, WHITE, .5); }
   }
-  function step(dt) { for (const w of run.weps) U[w.id](w, w.s, dt); holes(dt); strikes(dt); ultBeams(dt); }
+  function step(dt) { for (const w of run.weps) U[w.id](w, w.s, dt); holes(dt); strikes(dt); ultBeams(dt); if (run.fus.length) Fusion.step(dt); }
   function reset() { [TR, MN, HL, ST, UB].forEach(p => p.clear()); }
-  return { calc, step, bullets, draw, under, ult, reset };
+  return { calc, step, bullets, draw, under, ult, reset, x: { pb, chain, pillar, openHole } };
 })();
 
 /* ---------- upgrade choices ---------- */
 const Up = {
-  slots: () => 5 + (Save.d.tree.slot || 0),
+  slots: () => 5 + (Save.d.tree.slot || 0) + run.fus.length, /* a fused pair takes one slot */
   get: id => run.weps.find(w => w.id === id),
   evoReady() { return run.weps.filter(w => !w.evo && w.lv >= WMAX && run.chips[WEAPONS[w.id].chip]); },
   pool() {
@@ -166,17 +166,18 @@ const Up = {
     for (const id in CHIPS) { if (run.banned[id]) continue; const l = run.chips[id] || 0; if (l ? l < CMAX : !cf) { const syn = run.weps.some(w => WEAPONS[w.id].chip === id && !w.evo); o.push({ k: 'c', id, lv: l + 1, wt: (l ? 7 : 4.5) * (syn && !l ? 2.1 : 1) }); } } return o;
   },
   roll(n) {
-    const out = [], ev = this.evoReady(); for (const w of ev) if (out.length < n) out.push({ k: 'e', id: w.id }); let p = this.pool();
+    const out = [], ev = this.evoReady(); for (const w of ev) if (out.length < n) out.push({ k: 'e', id: w.id }); const fu = Fusion.options(); if (fu.length && out.length < n) out.push(pick(fu)); let p = this.pool();
     while (out.length < n && p.length) { const c = wpick(p, x => x.wt); p = p.filter(x => x.id !== c.id); const mx = c.k === 'w' ? WMAX : CMAX; c.surge = c.lv < mx && c.lv > 1 && Math.random() < S.surge; out.push(c); }
     if (!out.length) out.push({ k: 'o', id: 'over' }, { k: 'o', id: 'coins' }, { k: 'o', id: 'heal' }); return out;
   },
   take(c) {
-    if (c.k === 'e') { const w = this.get(c.id); w.evo = true; run.evosN++; Save.d.evos[c.id] = 1; ['b', 'sn', 'dr', 'ang'].forEach(k => delete w[k]); calc(); }
+    if (c.k === 'f') Fusion.take(c); else if (c.k === 'e') { const w = this.get(c.id); w.evo = true; run.evosN++; Save.d.evos[c.id] = 1; ['b', 'sn', 'dr', 'ang'].forEach(k => delete w[k]); calc(); }
     else if (c.k === 'w') { const w = this.get(c.id), add = c.surge ? 2 : 1; if (w) w.lv = Math.min(WMAX, w.lv + add); else run.weps.push({ id: c.id, lv: 1, evo: false, cd: .3 }); Save.d.seenW[c.id] = 1; calc(); }
     else if (c.k === 'c') { run.chips[c.id] = Math.min(CMAX, (run.chips[c.id] || 0) + (c.surge ? 2 : 1)); calc(); }
     else if (c.id === 'over') { run.over++; calc(); } else if (c.id === 'coins') addLumen(20); else heal(P.max * .4);
   },
   info(c) {
+    if (c.k === 'f') return Fusion.info(c);
     if (c.k === 'e') { const W = WEAPONS[c.id]; return { name: W.evo.name, tag: 'Evolution', col: COL.gold, ic: c.id, desc: W.evo.desc }; }
     if (c.k === 'w') { const W = WEAPONS[c.id]; let d = c.lv === 1 ? W.desc : modText(c.id, W.lv[c.lv - 2]); if (c.surge) d += ', ' + modText(c.id, W.lv[c.lv - 1]); return { name: W.name, tag: c.lv === 1 ? 'New ' + W.fam.toLowerCase() + ' weapon' : `Level ${c.lv - 1} to ${c.lv + (c.surge ? 1 : 0)}`, col: W.col, ic: c.id, desc: d, lv: c.lv + (c.surge ? 1 : 0), max: WMAX, pair: W.chip }; }
     if (c.k === 'c') { const C = CHIPS[c.id], ws = Object.keys(WEAPONS).filter(w => WEAPONS[w].chip === c.id); return { name: C.name, tag: c.lv === 1 ? 'New chip' : `Chip level ${c.lv - 1} to ${c.lv + (c.surge ? 1 : 0)}`, col: C.col, ic: c.id, desc: C.desc + (c.surge ? ', twice' : ''), lv: c.lv + (c.surge ? 1 : 0), max: CMAX, pairs: ws }; }

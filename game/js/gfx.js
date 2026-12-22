@@ -42,7 +42,14 @@ const SPRITES = {
   node: [128, ['f', V.poly(6, 1, PI / 6), 1], ['s', V.poly(6, 1, PI / 6), .08], ['s', V.poly(3, .8), .07], ['s', V.poly(3, .8, PI), .07], ['c', V.circ(.16), 1]],
   mender: [128, ['f', V.circ(.85), 1], ['s', V.circ(.85), .09], ['s', V.pts([[-.45, 0], [.45, 0]], false), .16], ['s', V.pts([[0, -.45], [0, .45]], false), .16]],
   tether: [128, ['f', V.pts([[1, 0], [.3, .55], [-.6, .55], [-1, 0], [-.6, -.55], [.3, -.55]]), 1], ['s', V.pts([[1, 0], [.3, .55], [-.6, .55], [-1, 0], [-.6, -.55], [.3, -.55]]), .09], ['s', V.circ(.3), .08], ['c', V.circ(.1), 1]],
+  skiff: [128, ['f', V.mir([[1.1, 0], [.3, .42], [-.8, .5], [-.95, .2], [-.6, 0]]), 1], ['s', V.mir([[1.1, 0], [.3, .42], [-.8, .5], [-.95, .2], [-.6, 0]]), .09], ['s', V.pts([[-.55, .85], [.35, .62]], false), .08], ['s', V.pts([[-.55, -.85], [.35, -.62]], false), .08], ['c', V.circ(.11, .25, 0), 1]],
+  courier: [128, ['f', V.mir([[.95, .12], [.45, .26], [-.5, .2], [-.95, .5], [-.7, 0]]), 1], ['s', V.mir([[.95, .12], [.45, .26], [-.5, .2], [-.95, .5], [-.7, 0]]), .08], ['s', V.circ(.26, .7, .55), .08], ['s', V.circ(.26, .7, -.55), .08], ['s', V.pts([[.35, .5], [.35, -.5]], false), .07]],
+  slag: [128, ['f', V.poly(7, .95), 1], ['s', V.poly(7, .95), .11], ['s', V.pts([[-.5, .55], [-.1, .1], [-.35, -.2], [.15, -.65]], false), .1], ['s', V.pts([[-.1, .1], [.55, .3]], false), .1], ['c', V.circ(.17, -.1, .05), 1]],
+  acolyte: [128, ['f', V.mir([[1, 0], [.1, .38], [-.55, .95], [-.4, 0]]), 1], ['s', V.mir([[1, 0], [.1, .38], [-.55, .95], [-.4, 0]]), .08], ['s', V.arc(.78, 2.1, TAU - 2.1), .07], ['s', V.pts([[.55, 0], [-.35, 0]], false), .06], ['c', V.circ(.1, .1, 0), 1]],
+  echo: [128, ['f', V.mir([[1, 0], [-.3, .6], [-.85, .92], [-.5, 0]]), 1], ['s', V.mir([[1, 0], [-.3, .6], [-.85, .92], [-.5, 0]]), .05], ['s', V.pts([[-.9, .3], [.8, .3]], false), .05], ['s', V.pts([[-.9, -.3], [.8, -.3]], false), .05], ['c', V.circ(.13, -.1, 0), 1]],
   /* bosses */
+  crucA: [256, ['s', V.poly(8, 1), .05], ['s', V.poly(8, .84, PI / 8), .03], ['s', V.many(4, a => V.pts([[Math.cos(a - .16) * .92, Math.sin(a - .16) * .92], [Math.cos(a) * 1.2, Math.sin(a) * 1.2], [Math.cos(a + .16) * .92, Math.sin(a + .16) * .92]], false)), .06]],
+  crucB: [256, ['f', V.poly(8, .92), 1], ['s', V.poly(8, .92), .06], ['s', V.poly(8, .62), .04], ['s', V.spokes(8, .62, .92), .04], ['c', V.circ(.3), 1], ['s', V.circ(.44), .05]],
   wardO: [256, ['s', V.many(6, a => V.arc(.95, a + .12, a + TAU / 6 - .12)), .07], ['s', V.many(6, a => V.pts([[Math.cos(a) * .82, Math.sin(a) * .82], [Math.cos(a) * 1.08, Math.sin(a) * 1.08]], false)), .05]],
   wardM: [256, ['f', V.poly(8, .9), 1], ['s', V.poly(8, .9), .05], ['s', V.poly(4, .9, PI / 4), .03], ['s', V.poly(4, .9), .03]],
   eye: [256, ['f', V.circ(.9), 1], ['s', V.circ(.9), .06], ['s', V.circ(.55, .15, 0), .05], ['c', V.circ(.25, .3, 0), 1]],
@@ -117,7 +124,7 @@ vec3 r=c*(glow*.62+fill)+(c*.45+.75)*core+ex.z*occ*.5;o=vec4(r*a,clamp(occ*ex.w,
   const GV = H3 + `layout(location=0) in vec4 a;layout(location=1) in float e;uniform vec4 uC;uniform float uR;out vec2 g;out vec2 w;out float en;
 void main(){vec2 k=a.xy-uC.xy;float rc=cos(uR),rs=sin(uR);k=vec2(k.x*rc-k.y*rs,k.x*rs+k.y*rc);gl_Position=vec4(k.x*uC.z,-k.y*uC.w,0.,1.);g=a.zw;w=a.xy;en=e;}`;
   /* City floor: street lines with running lights, blocks with their own faint pattern. */
-  const GF = H3 + `in vec2 g;in vec2 w;in float en;uniform vec3 A,B,Bg;uniform float T,beat;out vec4 o;
+  const GF = H3 + `in vec2 g;in vec2 w;in float en;uniform vec3 A,B,Bg;uniform float T,beat,Ov;out vec4 o;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){vec2 fw=fwidth(g);vec2 f=abs(fract(g-.5)-.5);vec2 l=ss(fw*1.2,fw*.2,f);float minor=max(l.x,l.y);
 vec2 G=g/5.;vec2 FW=fw/5.;vec2 F=abs(fract(G-.5)-.5);vec2 L=ss(FW*2.2,FW*.6,F);vec2 Lg=exp(-F*F*700.);
@@ -132,11 +139,11 @@ else if(r<.42){vec2 c=fract(b*6.)-.5;pat=ss(.16,.06,length(c))*step(.1,ed)*.7;}
 else if(r<.5)pat=ss(.012,.0,abs(length(b-.5)-.3))*.9+ss(.012,.0,abs(length(b-.5)-.18))*.5;
 float tw=.55+.45*sin(T*(.4+r*1.2)+r*40.);
 float neb=.5+.5*sin(w.x*.0031+T*.05+sin(w.y*.0023)*2.);float neb2=.5+.5*sin(w.y*.0027-T*.04+sin(w.x*.0019)*2.);
-vec3 c=Bg+Bg*neb*1.6+B*neb2*neb*.028+A*(1.-neb)*neb2*.026;
+vec3 c=(Bg+Bg*neb*1.6+B*neb2*neb*.028+A*(1.-neb)*neb2*.026)*(1.-Ov);
 float E=clamp(en,0.,2.5);
-c+=A*minor*(.045+E*.5)+mix(A,B,clamp(E*.7,0.,1.))*max(L.x,L.y)*(.17+.14*beat+E*.9)+A*max(Lg.x,Lg.y)*.03;
-c+=mix(A,B,step(.6,r))*pat*tw*(.075+.07*beat);
-c+=(A*.6+.5)*tx*1.5+(B*.7+.4)*ty*1.5;o=vec4(c,1.);}`;
+c+=A*minor*(.045*(1.-.7*Ov)+E*.5*(1.-.66*Ov))+mix(A,B,clamp(E*.7,0.,1.))*max(L.x,L.y)*((.17+.14*beat)*(1.-.68*Ov)+E*.9*(1.-.62*Ov))+A*max(Lg.x,Lg.y)*.03;
+c+=mix(A,B,step(.6,r))*pat*tw*(.075+.07*beat)*(1.-Ov);
+c+=((A*.6+.5)*tx*1.5+(B*.7+.4)*ty*1.5)*(1.-.7*Ov);o=vec4(c,1.);}`;
   const FV = H3 + `out vec2 v;void main(){v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0.,1.);}`;
   const DF = H3 + `in vec2 v;uniform sampler2D tex;uniform vec2 px;uniform float th;out vec4 o;void main(){vec3 c=texture(tex,v).rgb*4.;c+=texture(tex,v+px).rgb+texture(tex,v-px).rgb+texture(tex,v+vec2(px.x,-px.y)).rgb+texture(tex,v+vec2(-px.x,px.y)).rgb;c/=8.;c=max(c-th,0.);o=vec4(min(c,vec3(6.)),1.);}`;
   const UF = H3 + `in vec2 v;uniform sampler2D tex;uniform vec2 px;uniform float k;out vec4 o;void main(){vec3 c=texture(tex,v+vec2(-px.x*2.,0.)).rgb+texture(tex,v+vec2(px.x*2.,0.)).rgb+texture(tex,v+vec2(0.,px.y*2.)).rgb+texture(tex,v+vec2(0.,-px.y*2.)).rgb;
@@ -249,7 +256,7 @@ c+=(fract(sin(dot(gl_FragCoord.xy+T,vec2(12.9898,78.233)))*43758.5)-.5)*.018;o=v
     scale = Math.max(dpr * q[0], Math.min(dpr, 1.2)); const cap = 3.8e6 * q[0]; if (scale * cw * scale * ch > cap) scale = Math.sqrt(cap / (cw * ch));
     W = Math.max(2, Math.round(cw * scale)); H = Math.max(2, Math.round(ch * scale)); cv.width = W; cv.height = H; maxP = q[2];
     const asp = clamp(cw / ch, .4, 2.4); cam.w = Math.sqrt(405000 * asp); cam.h = cam.w / (cw / ch);
-    drop(fbo.s); (fbo.b || []).forEach(drop); fbo.s = target(W, H); fbo.b = []; let w = W, h = H;
+    drop(fbo.s); (fbo.b || []).forEach(drop); fbo.s = target(W, H); if (fbo.z) gl.deleteRenderbuffer(fbo.z); fbo.z = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, fbo.z); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, fbo.z); fbo.b = []; let w = W, h = H;
     for (let i = 0; i < q[1]; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); fbo.b.push(target(w, h)); }
     gridSize();
   }
@@ -259,7 +266,7 @@ c+=(fract(sin(dot(gl_FragCoord.xy+T,vec2(12.9898,78.233)))*43758.5)-.5)*.018;o=v
     gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false }); if (!gl) return false;
     hdr = !!gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
     prog = { q: mk(QV, QF), g: mk(GV, GF), d: mk(FV, DF), u: mk(FV, UF), c: mk(FV, CF) };
-    bakeAtlas();
+    bakeAtlas(); City.init(gl, mk);
     vaoQ = gl.createVertexArray(); gl.bindVertexArray(vaoQ); const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     vboQ = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vboQ); gl.bufferData(gl.ARRAY_BUFFER, buf.byteLength, gl.DYNAMIC_DRAW);
@@ -294,15 +301,21 @@ c+=(fract(sin(dot(gl_FragCoord.xy+T,vec2(12.9898,78.233)))*43758.5)-.5)*.018;o=v
   /* ---------- frame ---------- */
   function use(p, t) { gl.useProgram(p.p); if (t) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.u.tex, 0); } return p.u; }
   const tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3), rp = new Float32Array(16);
-  function begin() { n = 0; }
+  function begin() { n = 0; lit.length = 0; City.begin(); }
+  /* dynamic lights: strongest first, as many as the quality level allows */
+  const lit = [], NLQ = [0, 5, 8, 12]; function light(x, y, r, c, a = 1) { if (lit.length < 90 && a > .02 && Math.abs(x - cam.x) < cam.w * .6 + r && Math.abs(y - cam.y) < cam.h * .6 + r) lit.push({ x, y, r, c, a }); }
+  /* one tile of a sprite's body, for enemies that break apart */
+  function piece(s, i, j, m, x, y, h, rot, c, a, white) { if (!seen(x, y, h * 2)) return; const u = s.s * .62 / m; raw(x, y, h, h, s.u + s.s * .19 + i * u, s.v + s.s * .19 + j * u, u, u, c, a, rot, 0, white, .8); }
+  /* long shadow cast away from a light */
+  function cast(x, y, r, len, rot, a) { raw(x + Math.cos(rot) * len * .5, y + Math.sin(rot) * len * .5, len * .5 + r, r, 0, 0, 0, 0, pal.bg, a, rot, 9, 0, 1); }
   function end(dt, S) {
     if (!ok || gl.isContextLost()) return; T += dt; if (T > 3600) T = 0;
     const cx = cam.x + cam.sx, cy = cam.y + cam.sy, zx = 2 / cam.w * cam.zoom, zy = 2 / cam.h * cam.zoom;
-    gridStep(Math.min(dt, .033));
+    gridStep(Math.min(dt, .033)); const city = quality > 0; City.on = city; City.step(dt); lit.sort((a, b) => b.a * b.r - a.a * a.r); const nl = City.lights(lit, NLQ[quality]), env = { cx, cy, zx, zy, roll: cam.roll, nl };
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.s.f); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND);
-    gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    let u = use(prog.g); gl.uniform4f(u.uC, cx, cy, zx, zy); gl.uniform1f(u.uR, cam.roll); gl.uniform3fv(u.A, pal.a); gl.uniform3fv(u.B, pal.b); gl.uniform3fv(u.Bg, pal.bg); gl.uniform1f(u.T, T); gl.uniform1f(u.beat, fx.beat);
-    gl.bindVertexArray(vaoG); gl.bindBuffer(gl.ARRAY_BUFFER, vboG); gl.bufferSubData(gl.ARRAY_BUFFER, 0, gv); gl.drawElements(gl.TRIANGLES, (gw - 1) * (gh - 1) * 6, gl.UNSIGNED_SHORT, 0);
+    gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); City.back(env); if (city) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); }
+    let u = use(prog.g); gl.uniform4f(u.uC, cx, cy, zx, zy); gl.uniform1f(u.uR, cam.roll); gl.uniform3fv(u.A, pal.a); gl.uniform3fv(u.B, pal.b); gl.uniform3fv(u.Bg, pal.bg); gl.uniform1f(u.T, T); gl.uniform1f(u.beat, fx.beat); gl.uniform1f(u.Ov, city ? 1 : 0);
+    gl.bindVertexArray(vaoG); gl.bindBuffer(gl.ARRAY_BUFFER, vboG); gl.bufferSubData(gl.ARRAY_BUFFER, 0, gv); gl.drawElements(gl.TRIANGLES, (gw - 1) * (gh - 1) * 6, gl.UNSIGNED_SHORT, 0); gl.disable(gl.BLEND); City.front(env);
     if (n) {
       u = use(prog.q, atlas); gl.uniform4f(u.uC, cx, cy, zx, zy); gl.uniform1f(u.uR, cam.roll); gl.uniform1f(u.T, T);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vaoQ); gl.bindBuffer(gl.ARRAY_BUFFER, vboQ);
@@ -320,5 +333,5 @@ c+=(fract(sin(dot(gl_FragCoord.xy+T,vec2(12.9898,78.233)))*43758.5)-.5)*.018;o=v
     gl.uniform1f(u.bl, fx.bloom * (.26 + .36 * S.fx)); gl.uniform1f(u.T, T); gl.uniform1f(u.sl, quality > 0 ? 1 : 0); gl.uniform3fv(u.fc, fx.fc); tri(); gl.bindVertexArray(null);
     fx.ab *= Math.exp(-5 * dt); fx.dmg *= Math.exp(-4 * dt); fx.flash *= Math.exp(-7 * dt); fx.beat *= Math.exp(-6 * dt);
   }
-  return { shade, init, resize, begin, end, spr, ring, dash, beam, slash, hole, bubble, glow, dot, text, ripple, force, seen, setQuality, pal, fx, get quality() { return quality; }, get pk() { return maxP; }, get count() { return n; }, get time() { return T; } };
+  return { shade, light, piece, cast, init, resize, begin, end, spr, ring, dash, beam, slash, hole, bubble, glow, dot, text, ripple, force, seen, setQuality, pal, fx, get quality() { return quality; }, get pk() { return maxP; }, get count() { return n; }, get time() { return T; } };
 })();
